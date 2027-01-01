@@ -1,0 +1,60 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  plugin:
+    runs-on: windows-2022
+    steps:
+      - name: Pobierz CommonLibSSE-NG
+        run: git clone --depth 1 --branch ng --recurse-submodules https://github.com/alandtse/CommonLibVR.git commonlib
+
+      - name: Utworz zrodla
+        shell: bash
+        run: |
+          cp commonlib/vcpkg.json vcpkg.json
+          if [ -f commonlib/vcpkg-configuration.json ]; then cp commonlib/vcpkg-configuration.json .; fi
+          cat > CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.21)
+          project(SkyrimMini VERSION 0.1.0 LANGUAGES CXX)
+          set(CMAKE_CXX_STANDARD 23)
+          set(CMAKE_CXX_STANDARD_REQUIRED ON)
+          set(BUILD_TESTS OFF)
+          add_subdirectory(commonlib)
+          include(commonlib/cmake/CommonLibSSE.cmake)
+          add_commonlibsse_plugin(SkyrimMini SOURCES main.cpp)
+          CMAKE
+          cat > main.cpp <<'CPP'
+          #include <RE/Skyrim.h>
+          #include <SKSE/SKSE.h>
+
+          namespace
+          {
+              void OnMessage(SKSE::MessagingInterface::Message* message)
+              {
+                  if (message->type == SKSE::MessagingInterface::kPostLoadGame ||
+                      message->type == SKSE::MessagingInterface::kNewGame) {
+                      RE::DebugNotification("Skyrim Mini dziala!");
+                  }
+              }
+          }
+
+          SKSEPluginLoad(const SKSE::LoadInterface* skse)
+          {
+              SKSE::Init(skse);
+              SKSE::GetMessagingInterface()->RegisterListener(OnMessage);
+              return true;
+          }
+          CPP
+
+      - name: Zbuduj
+        shell: bash
+        run: |
+          cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          cmake --build build --config Release --target SkyrimMini
+          mkdir -p out/SKSE/Plugins
+          find build -name SkyrimMini.dll -exec cp {} out/SKSE/Plugins/ \;
+          test -f out/SKSE/Plugins/SkyrimMini.dll
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkyrimMini
+          path: out
