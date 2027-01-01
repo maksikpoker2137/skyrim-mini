@@ -13,6 +13,12 @@ jobs:
           cp commonlib/vcpkg.json vcpkg.json
           mkdir -p cmake && cp -r commonlib/cmake/ports cmake/
           if [ -f commonlib/vcpkg-configuration.json ]; then cp commonlib/vcpkg-configuration.json .; fi
+          cat > pch.h <<'PCH'
+          #pragma once
+          #include <RE/Skyrim.h>
+          #include <SKSE/SKSE.h>
+          using namespace std::literals;
+          PCH
           cat > CMakeLists.txt <<'CMAKE'
           cmake_minimum_required(VERSION 3.21)
           project(SkyrimMini VERSION 0.1.0 LANGUAGES CXX)
@@ -22,7 +28,7 @@ jobs:
           add_subdirectory(commonlib)
           include(commonlib/cmake/CommonLibSSE.cmake)
           add_commonlibsse_plugin(SkyrimMini SOURCES main.cpp)
-          target_precompile_headers(SkyrimMini PRIVATE <RE/Skyrim.h> <SKSE/SKSE.h>)
+          target_precompile_headers(SkyrimMini PRIVATE pch.h)
           CMAKE
           cat > main.cpp <<'CPP'
           #include <RE/Skyrim.h>
@@ -34,7 +40,7 @@ jobs:
               {
                   if (message->type == SKSE::MessagingInterface::kPostLoadGame ||
                       message->type == SKSE::MessagingInterface::kNewGame) {
-                      RE::DebugNotification("Skyrim Mini dziala!");
+                      RE::SendHUDMessage::ShowHUDMessage("Skyrim Mini dziala!");
                   }
               }
           }
