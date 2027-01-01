@@ -11,6 +11,7 @@ jobs:
         shell: bash
         run: |
           cp commonlib/vcpkg.json vcpkg.json
+          mkdir -p cmake && cp -r commonlib/cmake/ports cmake/
           if [ -f commonlib/vcpkg-configuration.json ]; then cp commonlib/vcpkg-configuration.json .; fi
           cat > CMakeLists.txt <<'CMAKE'
           cmake_minimum_required(VERSION 3.21)
