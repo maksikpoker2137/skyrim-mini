@@ -22,6 +22,7 @@ jobs:
           add_subdirectory(commonlib)
           include(commonlib/cmake/CommonLibSSE.cmake)
           add_commonlibsse_plugin(SkyrimMini SOURCES main.cpp)
+          target_precompile_headers(SkyrimMini PRIVATE <RE/Skyrim.h> <SKSE/SKSE.h>)
           CMAKE
           cat > main.cpp <<'CPP'
           #include <RE/Skyrim.h>
